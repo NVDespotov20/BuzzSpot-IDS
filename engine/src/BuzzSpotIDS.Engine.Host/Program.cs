@@ -24,6 +24,10 @@ public class Program
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
+            app.UseSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/openapi/v1.json", "BuzzSpot IDS Engine v1");
+            });
         }
 
         app.UseHttpsRedirection();

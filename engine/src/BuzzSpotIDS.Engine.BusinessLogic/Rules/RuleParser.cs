@@ -1,5 +1,5 @@
 ﻿namespace BuzzSpotIDS.Engine.BusinessLogic;
 
-public class Class1
+public class RuleParser
 {
 }
