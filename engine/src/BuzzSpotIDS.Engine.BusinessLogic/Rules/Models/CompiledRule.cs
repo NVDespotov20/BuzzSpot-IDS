@@ -1,4 +1,4 @@
-namespace BuzzSpotIDS.Engine.BusinessLogic.Models;
+namespace BuzzSpotIDS.Engine.BusinessLogic.Rules.Models;
 
 public class CompiledRule
 {

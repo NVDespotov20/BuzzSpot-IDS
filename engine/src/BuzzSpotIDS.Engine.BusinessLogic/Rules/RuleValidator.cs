@@ -1,6 +1,6 @@
-namespace BuzzSpotIDS.Engine.BusinessLogic;
+namespace BuzzSpotIDS.Engine.BusinessLogic.Rules;
 
 public class RuleValidator
 {
-    
+
 }

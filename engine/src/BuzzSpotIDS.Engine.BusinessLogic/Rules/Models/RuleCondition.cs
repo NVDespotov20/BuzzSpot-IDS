@@ -1,12 +1,17 @@
-using BuzzSpotIDS.Engine.BusinessLogic.Enums;
+using System.Text.Json;
+using BuzzSpotIDS.Engine.BusinessLogic.Rules.Enums;
 
-namespace BuzzSpotIDS.Engine.BusinessLogic.Models;
+namespace BuzzSpotIDS.Engine.BusinessLogic.Rules.Models;
 
 public class RuleCondition : IOperand
 {
     public RuleOperatorType Operator { get; set; }
     public string Field { get; set; } = string.Empty;
-    public string Value { get; set; } = string.Empty;
-    public string? StatusCode { get; set; } = string.Empty;
-    public bool ignoreCase { get; set; }
+
+    // JsonElement keeps the raw JSON type (string / number / array / ...).
+    // The validator checks it against the field's type; the compiler converts it once.
+    // Optional because `Exists` needs no value.
+    public JsonElement? Value { get; set; }
+
+    public bool IgnoreCase { get; set; }
 }

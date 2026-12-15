@@ -1,4 +1,4 @@
-namespace BuzzSpotIDS.Engine.BusinessLogic.Enums;
+namespace BuzzSpotIDS.Engine.BusinessLogic.Rules.Enums;
 
 public enum LogicalOperator
 {

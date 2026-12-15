@@ -32,8 +32,45 @@
 - GET: /traffic?id=: -> id -> httpTraffic
 - GET: /traffic/search?q=: query -> list of results
 
+- POST /api/logs or something to injest app logs from.
 
 
 - Authentication When possible
 
 ### The backend will send email when a new alert is generated, if severity is higher than X (User Configurable) 
+
+
+## 11.12
+- use generics in rule compilation
+
+- implement eval in IOperant. which will be used to compile the rules
+
+- hold concrete generics in the runtime, as not reflection (optional)
+
+- implement event handling, multithreading
+- implement rule checker, 
+- api
+
+- UI
+
+## For Jan 7
+- 2-3 min demo
+- filled in questionare
+
+
+## Demo plan
+- live demo of IDS catching attack and issuing alert
+- stats
+- dashboard
+- more entertaining than just product showcase
+
+- scenario -> attacker and sys admin
+- admin sets up environment
+- attacker showcases some some malicious scripts he's gonna try
+- attacker's gonna be represented by a black hat, defender by image something
+
+
+- option 2 -> admin + red team tester, admin adds new rule, texts tester to test, tester does, then the admin sees many alerts poping up.
+
+- option 2 is the one we go with
+

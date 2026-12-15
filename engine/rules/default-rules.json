@@ -1,0 +1,194 @@
+// BuzzSpot IDS default detection rules.
+// Stateless, single-event rules only. Rate-based / correlation rules need state and come later.
+//
+// Field names are provisional: camelCase HttpEvent / ApplicationLog properties, with
+// "requestHeaders.<Header-Name>" for individual request headers. The validator will define the final field list.
+[
+  {
+    "id": "HTTP-001",
+    "version": 1,
+    "name": "Potential SQL injection",
+    "description": "SQL keywords or tautologies in the query string or request body.",
+    "severity": "High",
+    "eventType": "HttpRequest",
+    "enabled": true,
+    "conditions": {
+      "operator": "Or",
+      "conditions": [
+        { "field": "queryString", "operator": "Contains", "value": "union select", "ignoreCase": true },
+        { "field": "queryString", "operator": "Contains", "value": "drop table", "ignoreCase": true },
+        { "field": "queryString", "operator": "Regex", "value": "'\\s*or\\s+'?\\d+'?\\s*=\\s*'?\\d+", "ignoreCase": true },
+        { "field": "queryString", "operator": "Regex", "value": "\\b(sleep|pg_sleep|benchmark)\\s*\\(", "ignoreCase": true },
+        { "field": "requestBodySample", "operator": "Contains", "value": "union select", "ignoreCase": true }
+      ]
+    }
+  },
+  {
+    "id": "HTTP-002",
+    "version": 1,
+    "name": "Potential cross-site scripting (XSS)",
+    "description": "Script tags, event handlers or javascript: URIs in the query string.",
+    "severity": "High",
+    "eventType": "HttpRequest",
+    "enabled": true,
+    "conditions": {
+      "operator": "Or",
+      "conditions": [
+        { "field": "queryString", "operator": "Regex", "value": "<\\s*script", "ignoreCase": true },
+        { "field": "queryString", "operator": "Regex", "value": "\\bon(error|load|mouseover)\\s*=", "ignoreCase": true },
+        { "field": "queryString", "operator": "Contains", "value": "javascript:", "ignoreCase": true }
+      ]
+    }
+  },
+  {
+    "id": "HTTP-003",
+    "version": 1,
+    "name": "Path traversal attempt",
+    "description": "Directory traversal sequences, plain or URL-encoded.",
+    "severity": "High",
+    "eventType": "HttpRequest",
+    "enabled": true,
+    "conditions": {
+      "operator": "Or",
+      "conditions": [
+        { "field": "path", "operator": "Contains", "value": "../" },
+        { "field": "queryString", "operator": "Contains", "value": "../" },
+        { "field": "queryString", "operator": "Regex", "value": "(%2e|\\.){2}(%2f|%5c|/|\\\\)", "ignoreCase": true }
+      ]
+    }
+  },
+  {
+    // Nested groups: (any sensitive path) AND (the request succeeded).
+    "id": "HTTP-004",
+    "version": 1,
+    "name": "Sensitive file exposed",
+    "description": "A request for a sensitive file returned a non-error response.",
+    "severity": "Critical",
+    "eventType": "HttpRequest",
+    "enabled": true,
+    "conditions": {
+      "operator": "And",
+      "conditions": [
+        {
+          "operator": "Or",
+          "conditions": [
+            { "field": "path", "operator": "EndsWith", "value": "/.env" },
+            { "field": "path", "operator": "StartsWith", "value": "/.git/" },
+            { "field": "path", "operator": "EndsWith", "value": "/wp-config.php" },
+            {
+              "operator": "And",
+              "conditions": [
+                { "field": "path", "operator": "Contains", "value": "backup", "ignoreCase": true },
+                { "field": "path", "operator": "Regex", "value": "\\.(sql|bak|zip|tar\\.gz)$", "ignoreCase": true }
+              ]
+            }
+          ]
+        },
+        { "field": "statusCode", "operator": "LessThan", "value": 400 }
+      ]
+    }
+  },
+  {
+    "id": "HTTP-005",
+    "version": 1,
+    "name": "Known scanner user agent",
+    "description": "User-Agent of a common vulnerability scanner or enumeration tool.",
+    "severity": "Medium",
+    "eventType": "HttpRequest",
+    "enabled": true,
+    "conditions": {
+      "operator": "And",
+      "conditions": [
+        { "field": "requestHeaders.User-Agent", "operator": "Exists" },
+        { "field": "requestHeaders.User-Agent", "operator": "Regex", "value": "sqlmap|nikto|nmap|masscan|wpscan|gobuster|dirbuster|nuclei", "ignoreCase": true }
+      ]
+    }
+  },
+  {
+    "id": "HTTP-006",
+    "version": 1,
+    "name": "Suspicious HTTP method",
+    "description": "Methods rarely used by legitimate clients of a web application.",
+    "severity": "Low",
+    "eventType": "HttpRequest",
+    "enabled": true,
+    "conditions": {
+      "operator": "Or",
+      "conditions": [
+        { "field": "method", "operator": "In", "value": ["TRACE", "TRACK", "CONNECT", "PROPFIND", "DEBUG"] }
+      ]
+    }
+  },
+  {
+    "id": "HTTP-007",
+    "version": 1,
+    "name": "Rejected admin login",
+    "description": "A POST to an admin path was rejected. Single event only; brute-force counting comes later.",
+    "severity": "Low",
+    "eventType": "HttpRequest",
+    "enabled": true,
+    "conditions": {
+      "operator": "And",
+      "conditions": [
+        { "field": "method", "operator": "Equals", "value": "POST" },
+        { "field": "path", "operator": "StartsWith", "value": "/admin", "ignoreCase": true },
+        { "field": "statusCode", "operator": "In", "value": [401, 403] }
+      ]
+    }
+  },
+  {
+    "id": "HTTP-008",
+    "version": 1,
+    "name": "Slow state-changing request",
+    "description": "Non-GET request that took over 5 seconds. Can indicate time-based SQL injection or resource exhaustion.",
+    "severity": "Medium",
+    "eventType": "HttpRequest",
+    "enabled": true,
+    "conditions": {
+      "operator": "And",
+      "conditions": [
+        { "field": "method", "operator": "NotEquals", "value": "GET" },
+        { "field": "durationMs", "operator": "GreaterThan", "value": 5000 }
+      ]
+    }
+  },
+  {
+    // Disabled and without a description: checks that both are optional.
+    "id": "HTTP-009",
+    "version": 1,
+    "name": "Oversized request body",
+    "severity": "Low",
+    "eventType": "HttpRequest",
+    "enabled": false,
+    "conditions": {
+      "operator": "And",
+      "conditions": [
+        { "field": "requestSizeBytes", "operator": "GreaterThan", "value": 10485760 }
+      ]
+    }
+  },
+  {
+    "id": "LOG-001",
+    "version": 1,
+    "name": "Security-related application error",
+    "description": "Error-level log about authentication, authorization or database failures.",
+    "severity": "Medium",
+    "eventType": "ApplicationLog",
+    "enabled": true,
+    "conditions": {
+      "operator": "And",
+      "conditions": [
+        { "field": "level", "operator": "In", "value": ["Error", "Critical"] },
+        {
+          "operator": "Or",
+          "conditions": [
+            { "field": "message", "operator": "Contains", "value": "authentication failed", "ignoreCase": true },
+            { "field": "message", "operator": "Contains", "value": "access denied", "ignoreCase": true },
+            { "field": "category", "operator": "StartsWith", "value": "Microsoft.AspNetCore.Authentication" },
+            { "field": "exception", "operator": "Contains", "value": "PostgresException" }
+          ]
+        }
+      ]
+    }
+  }
+]
